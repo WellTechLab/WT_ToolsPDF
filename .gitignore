@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 편집기·OS
+.vscode/
+.idea/
+.DS_Store
+
+# 작업 기록(저장소에 넣지 않음)
+claude-chats/
+
+# 시험 중 만든 파일
+tests/out/
+*.tmp
+
+# 서명·직인 그림이나 실제 문서는 넣지 않는다
+*.png
+*.jpg
+*.jpeg
+*.pdf
+*.zip

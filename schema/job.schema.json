@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/WellTechLab/WT_ToolsPDF/schema/job.schema.json",
+  "title": "pdfdoc_export.py 작업 JSON",
+  "description": "pdfdoc_export.py 의 명령줄 인자로 넘기는 작업 JSON 파일 형식. 좌표·너비는 mm(쪽 왼쪽 위 기준), 글자 크기는 pt, 0 이면 기본값. 불리언은 true/false 또는 \"T\"/\"F\".",
+  "oneOf": [
+    { "$ref": "#/$defs/info" },
+    { "$ref": "#/$defs/export" }
+  ],
+  "$defs": {
+    "bool": { "type": ["boolean", "string"], "description": "true/false 또는 \"T\"/\"F\"" },
+    "num": { "type": ["number", "string"], "description": "숫자. 0 이면 기본값" },
+    "ext": { "type": "string", "enum": ["pdf", "png", "jpg", "jpeg", "PDF", "PNG", "JPG", "JPEG"] },
+    "outname": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.\\-]{1,64}$",
+      "description": "workdir 안에 만들 결과 파일 이름(영숫자·_·-·. 만, '..' 불가)"
+    },
+    "info": {
+      "type": "object",
+      "description": "파일 종류·쪽수 확인. 결과 {\"pages\": n, \"type\": \"pdf\"|\"png\"|\"jpg\"}. 이미지는 1쪽.",
+      "required": ["action", "file"],
+      "properties": {
+        "action": { "const": "info" },
+        "file": { "type": "string", "description": "확인할 파일 경로" },
+        "ext": { "$ref": "#/$defs/ext", "description": "없으면 파일 이름의 확장자" }
+      }
+    },
+    "form": {
+      "type": "object",
+      "description": "표지·간지 양식. PDF 는 첫 쪽만, PNG·JPG 는 A4 한 쪽으로 바꿔 쓴다.",
+      "required": ["file"],
+      "properties": {
+        "file": { "type": "string" },
+        "ext": { "$ref": "#/$defs/ext" },
+        "title": { "type": "string", "description": "표지 제목(cover 만). 간지 제목은 각 item 의 title" },
+        "x": { "$ref": "#/$defs/num", "description": "제목 왼쪽 위치 mm. 0 이면 가운데 정렬" },
+        "y": { "$ref": "#/$defs/num", "description": "제목 위쪽 위치 mm. 0 이면 쪽 세로 가운데" },
+        "size": { "$ref": "#/$defs/num", "description": "제목 글자 크기 pt. 0 이면 24" }
+      }
+    },
+    "template": {
+      "type": "object",
+      "description": "템플릿: 양식 첫 쪽 위에 문서 쪽을 하나씩 줄여 얹는다(배치 영역: 위·아래 22mm, 좌우 15mm 여백).",
+      "required": ["file"],
+      "properties": {
+        "file": { "type": "string" },
+        "ext": { "$ref": "#/$defs/ext" },
+        "header": { "type": "string", "description": "머리말(위 12mm, 가운데). 치환 {Company} {Title} {Category}" },
+        "footer": { "type": "string", "description": "꼬리말(아래 8mm, 왼쪽). 치환 {Company} {Title} {Category}" },
+        "pagenum": { "type": "string", "description": "쪽 번호(아래 12mm, 가운데). 치환 {Page} {Total} 과 위 세 가지. 빈 값이면 넣지 않음" }
+      }
+    },
+    "stamp": {
+      "type": "object",
+      "description": "원본 대조필: 직인 PNG(투명 가능)를 쪽 위에 겹쳐 찍는다.",
+      "required": ["file"],
+      "properties": {
+        "file": { "type": "string", "description": "직인 PNG. 없으면 날인하지 않고 경고" },
+        "position": { "type": "string", "enum": ["TR", "TL", "BR", "BL", "tr", "tl", "br", "bl", ""], "description": "기본 위치(가장자리 10mm). 기본 TR" },
+        "x": { "$ref": "#/$defs/num", "description": "직접 위치 mm(왼쪽). x 또는 y 가 0 보다 크면 position 대신 씀" },
+        "y": { "$ref": "#/$defs/num", "description": "직접 위치 mm(위쪽)" },
+        "width": { "$ref": "#/$defs/num", "description": "직인 너비 mm(높이는 비율). 0 이면 30" },
+        "allpages": { "$ref": "#/$defs/bool", "description": "true 모든 쪽 / false 첫 쪽만. 기본 true" },
+        "date": { "type": "string", "description": "직인 아래에 쓸 글자(날인 날짜). 빈 값이면 쓰지 않음. 스크립트는 날짜를 스스로 만들지 않는다" }
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": ["file"],
+      "properties": {
+        "sortno": { "type": "integer", "description": "순번(참고용, 처리 순서는 배열 순서)" },
+        "file": { "type": "string", "description": "문서 파일(PDF·PNG·JPG)" },
+        "ext": { "$ref": "#/$defs/ext" },
+        "title": { "type": "string", "description": "문서 제목: 간지 제목, {Title}" },
+        "category": { "type": "string", "description": "카테고리 이름: {Category}" },
+        "template": { "$ref": "#/$defs/template" },
+        "stamp": { "$ref": "#/$defs/stamp" },
+        "outname": { "$ref": "#/$defs/outname", "description": "분리(S) 결과 파일 이름. .png 이고 원본이 PNG 이며 template·stamp 가 없으면 원본을 그대로 복사" },
+        "arcname": { "type": "string", "description": "분리 + ZIP 때 ZIP 안 이름(한글 가능, 폴더 부분은 버림, 같은 이름은 (2) (3)…)" }
+      }
+    },
+    "export": {
+      "type": "object",
+      "description": "추출. 결과 {\"files\": [{\"name\", \"pages\", \"size\"}], \"warnings\": [문자열]}",
+      "required": ["action", "mode", "workdir", "items"],
+      "properties": {
+        "action": { "const": "export" },
+        "mode": { "type": "string", "enum": ["S", "M"], "description": "S 분리(문서마다 파일) / M 병합(파일 하나)" },
+        "zip": { "$ref": "#/$defs/bool", "description": "S 에서 ZIP 하나로 묶기" },
+        "font": { "type": "string", "description": "한글 글꼴 파일(TTF) 경로. 없으면 기본 글꼴 + 경고" },
+        "resolution": { "$ref": "#/$defs/num", "description": "이미지 → PDF 변환 기준 dpi. 이보다 높은 이미지는 줄이고 낮은 것은 그대로. 0 이면 줄이지 않음" },
+        "workdir": { "type": "string", "description": "결과 파일을 만들 폴더(있어야 함). 호출 측이 요청마다 만들고 지운다" },
+        "company": { "type": "string", "description": "{Company} 치환 값" },
+        "cover": { "$ref": "#/$defs/form", "description": "M 만: 맨 앞 표지" },
+        "divider": { "$ref": "#/$defs/form", "description": "M 만: 문서마다 앞에 넣는 간지(제목 = item.title)" },
+        "items": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/item" } },
+        "outname": { "$ref": "#/$defs/outname", "description": "M 결과 이름(기본 merge.pdf) 또는 S+zip 결과 이름(기본 result.zip)" }
+      }
+    }
+  }
+}
